@@ -43,16 +43,16 @@ public class FlowLaneTest {
         lane.add(message("B", 121, 14));
         for (int i = 0; i < 19; i++) assertTrue(lane.move(64, text -> 9));
         draw(64, 480, 72, 0x79000000);
-        assertEquals(Arrays.asList("§l甲§f@45,74"), drawn);
+        assertEquals(Arrays.asList("§l甲§f@45,75.0"), drawn);
         assertTrue(lane.move(64, text -> 6));
         draw(64, 480, 72, 0x79000000);
-        assertEquals(Arrays.asList("§l甲§f@44,74", "B§f@63,74"), drawn);
+        assertEquals(Arrays.asList("§l甲§f@44,75.0", "B§f@63,75.0"), drawn);
         assertEquals(1, bars);
         assertEquals(72, top);
         assertEquals(86, bottom);
         assertEquals(121, alpha);
         draw(100, 480, 72, 0x07000000);
-        assertEquals(Arrays.asList("§l甲§f@80,74", "B§f@99,74"), drawn);
+        assertEquals(Arrays.asList("§l甲§f@80,75.0", "B§f@99,75.0"), drawn);
         assertEquals(7, alpha);
     }
 
@@ -61,13 +61,13 @@ public class FlowLaneTest {
         lane.add(message("甲乙", 166, 20));
         for (int i = 0; i < 41; i++) assertTrue(lane.move(40, text -> 16));
         draw(40, 100, 100, 0x79000000);
-        assertEquals(Arrays.asList("甲乙§f@-1,85"), drawn);
+        assertEquals(Arrays.asList("甲乙§f@-1,86.0"), drawn);
         assertEquals(166, alpha);
         assertEquals(100, bottom);
         lane.add(message("C", 166, 20));
         assertTrue(lane.move(40, text -> 5));
         draw(40, 100, 100, 0x79000000);
-        assertEquals(Arrays.asList("甲乙§f@-2,85", "C§f@39,85"), drawn);
+        assertEquals(Arrays.asList("甲乙§f@-2,86.0", "C§f@39,86.0"), drawn);
         for (int i = 0; i < 44; i++) assertTrue(lane.move(40, text -> 5));
         assertFalse(lane.move(40, text -> 5));
         draw(40, 100, 100, 0x07000000);
@@ -77,7 +77,7 @@ public class FlowLaneTest {
         lane.add(message("D", 0, 14));
         assertTrue(lane.move(40, text -> 5));
         draw(40, 100, 15, 0x79000000);
-        assertEquals(Arrays.asList("D§f@39,17"), drawn);
+        assertEquals(Arrays.asList("D§f@39,18.0"), drawn);
         assertEquals(0, bars);
     }
 
@@ -87,11 +87,21 @@ public class FlowLaneTest {
         lane.add(message("Z", 255, 14));
         for (int i = 0; i < 35; i++) assertTrue(lane.move(70, text -> text.startsWith("长") ? 24 : 6));
         draw(70, 100, 99, 0x79000000);
-        assertEquals(Arrays.asList("a§f@35,70", "长文本§f@35,80", "b§f@35,90", "Z§f@69,70"), drawn);
+        assertEquals(Arrays.asList("a§f@35,71.0", "长文本§f@35,81.0", "b§f@35,91.0", "Z§f@69,81.0"), drawn);
         assertEquals(255, alpha);
         assertEquals(30, bottom - top);
         draw(70, 20, 19, 0x79000000);
-        assertEquals(Arrays.asList("a§f@35,0", "长文本§f@35,10", "Z§f@69,0"), drawn);
+        assertEquals(Arrays.asList("a§f@35,1.0", "长文本§f@35,11.0", "Z§f@69,6.0"), drawn);
+    }
+
+    @Test
+    public void centersSingleLineOnOddBackgroundHeight() {
+        lane.add(message("[大喇叭] [SVIP+]", 166, 13));
+        assertTrue(lane.move(320, text -> 96));
+        draw(320, 240, 36, 0x79000000);
+        assertEquals(36, top);
+        assertEquals(49, bottom);
+        assertEquals(Arrays.asList("[大喇叭] [SVIP+]§f@319,38.5"), drawn);
     }
 
     @Test

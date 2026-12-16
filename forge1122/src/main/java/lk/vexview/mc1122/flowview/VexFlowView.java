@@ -35,7 +35,8 @@ public class VexFlowView {
 
       int y = (int)(var6 * (this.f5 * 0.01));
       if (lane != null) {
-         lane.draw(var5, var6, y, FlowTools.m1(this.f7), Gui::drawRect, var4::drawString);
+         lane.draw(var5, var6, y, FlowTools.m1(this.f7), Gui::drawRect,
+               (text, x, textY, color) -> var4.drawString(text, x, textY, color, false));
          return;
       }
       if (this.f2) Gui.drawRect(0, y, var5, y + 14, FlowTools.m1(this.f7));

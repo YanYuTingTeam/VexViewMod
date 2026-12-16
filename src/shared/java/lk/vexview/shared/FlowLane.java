@@ -7,6 +7,7 @@ import java.util.function.ToIntFunction;
 public final class FlowLane {
     private static final int GAP = 10;
     private static final int LINE_HEIGHT = 10;
+    private static final int GLYPH_HEIGHT = 8;
     private static final int ORIGINAL_ALPHA = 0x79;
     private final Deque<Message> waiting = new ArrayDeque<>();
     private final Deque<Message> visible = new ArrayDeque<>();
@@ -61,9 +62,11 @@ public final class FlowLane {
         int top = Math.max(0, Math.min(y, height - bar));
         int opacity = Math.round((color >>> 24) * alpha / (float) ORIGINAL_ALPHA);
         if (opacity > 0) background.draw(0, top, width, top + bar, opacity << 24);
-        int textY = top + Math.max(0, (bar - rows * LINE_HEIGHT) / 2);
         for (Message message : visible) {
-            for (int i = 0; i < rows && i < message.text.length; i++) {
+            int count = Math.min(rows, message.text.length);
+            int textHeight = (count - 1) * LINE_HEIGHT + GLYPH_HEIGHT;
+            float textY = top + Math.max(0, bar - textHeight) * 0.5f;
+            for (int i = 0; i < count; i++) {
                 font.draw(message.text[i], width - message.distance, textY + i * LINE_HEIGHT, 0xFFFFFF);
             }
         }
@@ -74,7 +77,7 @@ public final class FlowLane {
     }
 
     public interface Text {
-        void draw(String text, int x, int y, int color);
+        void draw(String text, int x, float y, int color);
     }
 
     public static final class Message {
