@@ -22,7 +22,7 @@ Minecraft 1.8.9 / Forge 客户端移植版（第一个包含社区修复的构�
 ## 这份构建
 
 - 147 个源文件 → **169 个 class**，0 编译错误，MCP→SRG 重写 2 198 处成员引用
-- 构建路径：ForgeGradle 2.1（`build.gradle`）与离线流水线（`build-local.ps1`）均通过
+- 构建路径：ForgeGradle 2.1与当时的离线工具链均通过
 - 实机验证（真实 1.8.9 客户端 + 探针投递真实格式数据包）：
   `gamemenu` 解析 3 行公告、`potion` 生成 `CustomPotion`、`VexGameMenu` 与含背包段的 `VexCustomGui` 正常打开、
   `effects/lightning` 无异常、`partialTicks` 连续插值、事件总线 14 个 VexView 监听器（无重复注册）、**0 崩溃**

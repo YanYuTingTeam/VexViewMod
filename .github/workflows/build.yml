@@ -1,0 +1,27 @@
+name: Build VexView
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Build and verify both clients
+        run: ./gradlew --no-daemon clean build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vexview
+          path: build/libs/vexview-*.jar
+          if-no-files-found: error

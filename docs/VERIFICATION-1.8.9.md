@@ -1,7 +1,9 @@
 # VexView 2.7.3 — Minecraft 1.8.9 移植验证报告
 
-被测对象：本仓库源码 → `build/libs/vexview-2.7.3-1.8.9.jar`
-基线对象：`D:\deobf\vexview\VexView-2.7.3-deobf`（MC 1.12.2 / Forge 14.23.5 的可编译反混淆版本）
+> 这是 1.8.9 单版本的历史实机记录. 当前双版本项目的自动测试和打包方法见 [README](../README.md#验证).
+
+被测对象：当时的源码 → `build/libs/vexview-2.7.3-1.8.9.jar`
+基线对象：`VexView-2.7.3-deobf`（MC 1.12.2 / Forge 14.23.5 的可编译反混淆版本）
 运行环境：Minecraft 1.8.9 + Forge 11.15.1.1902 + JDK 8（zulu 8.0.412）
 
 ---
@@ -23,8 +25,8 @@ reobf 报出的 3 处“未映射”都**不是**缺陷：
 
 ## 2. 实机验证（真实 1.8.9 客户端）
 
-构建方式：`runtest.ps1` 用 JDK 8 直接拉起 `net.minecraft.launchwrapper.Launch` + `FMLTweaker`，
-游戏目录 `runtest/`，mods 目录内放被测 jar 和一个**不随包发布**的验证探针 `vexprobe.jar`。
+验证时用 JDK 8 直接拉起 `net.minecraft.launchwrapper.Launch` + `FMLTweaker`，
+隔离游戏目录的 `mods/` 内放被测 jar 和一个**不随包发布**的验证探针 `vexprobe.jar`。
 
 探针把“服务端 → 客户端”的 VexView 数据包（`gzip(JSON)`）真实投递到 `MinecraftForge.EVENT_BUS` 上的
 `FMLNetworkEvent.ClientCustomPacketEvent`，因此走的是**完整链路**：
@@ -83,23 +85,9 @@ reobf 报出的 3 处“未映射”都**不是**缺陷：
 * 不渲染（`null`，调用方原本就有 null 判定）：`AREA_EFFECT_CLOUD`、`EVOKER`、`EVOKER_FANGS`、
   `ILLUSIONER`、`LLAMA_SPIT`、`PARROT`、`POLAR_BEAR`、`SHULKER`、`SHULKER_BULLET`、`VEX`、`VINDICATOR`
 
-## 5. 复现方式
+## 5. 当时的构建与验证环境
 
-```powershell
-# 1) 全量构建（编译 + MCP→SRG reobf + 打包）
-pwsh -File .\build-local.ps1
-
-# 2) 实机验证（需要本机已安装 1.8.9 与 Forge 11.15.1.1902）
-pwsh -File .\probe\build-probe.ps1     # 构建验证探针（不随模组发布）
-pwsh -File .\runtest.ps1 -TimeoutSeconds 420
-# 探针会自动进入存档、投递 announce/potion/gui 数据包，断言写入 runtest\logs\stdout.txt
-```
-
-工具链（`build-tools/`）：
-
-* `SdkBuilder.java` —— 用 vanilla 1.8.9 jar + Forge binpatch + `joined.srg` + mcp_stable-22 生成 MCP 名编译 SDK；
-* `GenReobf189.java` —— 生成 `mcp2srg-1.8.9.map`；
-* `Reobf.java` —— 继承关系感知的 MCP→SRG 重写器，并报告无法映射的成员。
+当时使用 ForgeGradle 2.1 和独立的离线工具链分别构建. 离线工具链根据 Forge 补丁与 MCP stable 22 生成 1.8.9 编译环境, 再将成员引用从 MCP 重映射到 SRG. 这些旧工具和自动启动游戏的探针已退出项目.
 
 ---
 
@@ -177,4 +165,4 @@ pwsh -File .\runtest.ps1 -TimeoutSeconds 420
 [vexprobe] tick 410 partialTicks=0.12296486                      ← 插值连续变化
 ```
 
-两套构建（离线 `build-local.ps1` / ForgeGradle `build.gradle`）都编译通过，产出的 jar 都做过实机验证。
+当时两套构建均编译通过，产出的 JAR 都做过实机验证。

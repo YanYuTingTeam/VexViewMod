@@ -1,42 +1,112 @@
-// ForgeGradle 2.1 构建（可选路径）
-//
-//   $env:JAVA_HOME = '<JDK 8>'          # 必须是 JDK，不能是 JRE（FG 需要 tools.jar）
-//   gradle build                        # -> build/libs/vexview-2.7.3-1.8.9.jar
-//
-// 说明：ForgeGradle 2.3 起显式拒绝 1.8.9（MIN: 1.12），所以这里锁 2.1-SNAPSHOT。
-// 不想装 Gradle / 不想联网时，用仓库自带的离线流水线 build-local.ps1，产出一致。
-buildscript {
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+plugins {
+    id 'java'
+    id 'xyz.wagyourtail.unimined' version '1.4.1' apply false
+}
+
+allprojects {
+    group = 'lk.vexview'
+    version = rootProject.version
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 8
+    }
+    tasks.withType(Jar).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+
+sourceSets {
+    main.java.srcDirs = ['src/universal/java']
+    shared { java.srcDirs = ['src/shared/java'] }
+    json {
+        java.srcDirs = ['src/main/java']
+        java.include 'org/json/**'
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'xyz.wagyourtail.unimined'
     repositories {
-        maven { url = 'https://maven.minecraftforge.net' }
         mavenCentral()
+        maven { url = 'https://maven.wagyourtail.xyz/releases' }
+        maven { url = 'https://repo.spongepowered.org/maven' }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:2.1-SNAPSHOT'
+        compileOnly rootProject.sourceSets.json.output
+        compileOnly rootProject.sourceSets.shared.output
     }
 }
-apply plugin: 'net.minecraftforge.gradle.forge'
 
-version = "2.7.3-1.8.9"
-group = "lk.vexview"
-archivesBaseName = "vexview"
+repositories { mavenCentral() }
 
-sourceCompatibility = targetCompatibility = '1.8'
-
-minecraft {
-    version = "1.8.9-11.15.1.2318-1.8.9"
-    mappings = "stable_22"
-    runDir = "run"
-    makeObfSourceJar = false
-}
-
+def clients = [evaluationDependsOn(':forge189'), evaluationDependsOn(':forge1122')]
 dependencies {
-    // VexView 只需要 Forge + Minecraft，不额外依赖任何库
-}
-
-tasks.withType(JavaCompile) {
-    options.encoding = 'UTF-8'
+    testImplementation sourceSets.shared.output
+    testImplementation 'junit:junit:4.13.2'
+    compileOnly files(project(':forge189').sourceSets.main.compileClasspath)
+    clients.each { client -> compileOnly client.sourceSets.main.output }
 }
 
 processResources {
-    inputs.property "version", project.version
+    inputs.property 'modVersion', project.version
+    doLast {
+        def info = new File(destinationDir, 'mcmod.info')
+        def metadata = new JsonSlurper().parse(info, 'UTF-8')
+        metadata[0].version = project.version.toString()
+        metadata[0].mcversion = '1.8.9 / 1.12.2'
+        info.setText(JsonOutput.toJson(metadata), 'UTF-8')
+        def pack = new File(destinationDir, 'pack.mcmeta')
+        pack.setText(JsonOutput.toJson([pack: [pack_format: 3, description: 'VexView']]), 'UTF-8')
+    }
 }
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from sourceSets.json.output
+    from sourceSets.shared.output
+    clients.each { client ->
+        def remapped = client.tasks.named('remapJar').flatMap { it.archiveFile }
+        from(remapped.map { zipTree(it) }) { include 'lk/vexview/**/*.class' }
+    }
+    // 1.8.9 reads en_US, 1.12.2 reads en_us. Only create both names inside the ZIP.
+    from('src/main/resources') {
+        include 'assets/vexview/lang/*.lang'
+        rename { it.toLowerCase(Locale.ROOT) }
+    }
+}
+
+def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def verifyMod = tasks.register('verifyMod') {
+    group = 'verification'
+    inputs.file(modJar)
+    doLast {
+        def file = modJar.get().asFile
+        assert file.name == "vexview-${project.version}.jar"
+        new ZipFile(file).withCloseable { zip ->
+            def info = new JsonSlurper().parse(zip.getInputStream(zip.getEntry('mcmod.info')))
+            assert info.size() == 1 && info[0].modid == 'vexview' && info[0].version == project.version
+            assert info[0].mcversion == '1.8.9 / 1.12.2'
+            ['lk/vexview/UniversalMod.class', 'lk/vexview/VexView.class', 'lk/vexview/mc1122/VexView.class',
+             'lk/vexview/shared/FlowLane.class', 'org/json/JSONObject.class', 'assets/vexview/textures/broad.png', 'pack.mcmeta'].each { path ->
+                assert zip.getEntry(path) != null : "Missing $path"
+            }
+            ['zh_CN', 'zh_cn', 'en_US', 'en_us'].each { lang ->
+                assert zip.getEntry("assets/vexview/lang/${lang}.lang") != null
+            }
+            def entries = zip.entries().findAll { it.name.endsWith('.class') }
+            def mods = entries.findAll { entry ->
+                byte[] bytes = zip.getInputStream(entry).bytes
+                assert bytes[6] == 0 && bytes[7] == 52 : "Not Java 8: ${entry.name}"
+                new String(bytes, 'ISO-8859-1').contains('Lnet/minecraftforge/fml/common/Mod;')
+            }
+            assert mods*.name == ['lk/vexview/UniversalMod.class']
+        }
+    }
+}
+check.dependsOn verifyMod

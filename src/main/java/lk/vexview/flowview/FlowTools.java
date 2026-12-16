@@ -3,12 +3,12 @@
  */
 package lk.vexview.flowview;
 
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import lk.vexview.flowview.VexFlowView;
+import lk.vexview.shared.FlowLane;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public class FlowTools {
@@ -145,23 +145,19 @@ public class FlowTools {
 
     @SubscribeEvent
     public void onHUD(RenderGameOverlayEvent.Pre pre) {
-        if (pre.type == RenderGameOverlayEvent.ElementType.CROSSHAIRS) {
-            ArrayList<VexFlowView> arrayList = new ArrayList<VexFlowView>();
-            for (VexFlowView vexFlowView : s1) {
-                if (!vexFlowView.f4) {
-                    vexFlowView.m1(pre);
-                    continue;
-                }
-                arrayList.add(vexFlowView);
+        if (pre.type != RenderGameOverlayEvent.ElementType.CROSSHAIRS) return;
+        synchronized (s1) {
+            for (VexFlowView flow : s1) {
+                if (flow.f4) s1.remove(flow);
+                else flow.m1(pre);
             }
-            Iterator<VexFlowView> iterator = arrayList.iterator();
-            Iterator<VexFlowView> iterator2 = iterator;
-            while (iterator2.hasNext()) {
-                VexFlowView vexFlowView;
-                vexFlowView = iterator.next();
-                s1.remove(vexFlowView);
-                iterator2 = iterator;
-            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        synchronized (s1) {
+            s1.clear();
         }
     }
 
@@ -170,13 +166,32 @@ public class FlowTools {
     }
 
     public static void m3(String string) {
-        for (VexFlowView vexFlowView : s1) {
-            if (vexFlowView.f5 != FlowTools.m4(string)) continue;
-            s1.remove(vexFlowView);
-            s1.add(new VexFlowView(FlowTools.m2(string), FlowTools.m4(string), FlowTools.m5(string)));
+        String[] fields = string.split("<#>", 7);
+        if (fields.length < 4) return;
+        int height;
+        try {
+            height = Integer.parseInt(fields[1]);
+        } catch (NumberFormatException ignored) {
             return;
         }
-        s1.add(new VexFlowView(FlowTools.m2(string), FlowTools.m4(string), FlowTools.m5(string)));
+        FlowLane.Message message = FlowLane.read(fields);
+        synchronized (s1) {
+            for (VexFlowView flow : s1) {
+                if (flow.f5 != height) continue;
+                if (message != null && flow.lane != null && !flow.f4) {
+                    flow.lane.add(message);
+                    return;
+                }
+                s1.remove(flow);
+                break;
+            }
+            VexFlowView flow = new VexFlowView(fields[2] + "\u00a7f", height, Boolean.parseBoolean(fields[3]));
+            if (message != null) {
+                flow.lane = new FlowLane();
+                flow.lane.add(message);
+            }
+            s1.add(flow);
+        }
     }
 
     public static int m4(String string) {

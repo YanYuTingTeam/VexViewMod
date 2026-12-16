@@ -13,7 +13,7 @@ Minecraft 1.8.9 / Forge 客户端移植版。
 - 168 个 class，0 编译错误，MCP→SRG 重写 2 205 处成员引用
 - 实机验证（真实 1.8.9 客户端）：FML 正常加载；自定义 GUI / GameMenu 公告面板 / 自定义药水 / 公告
   全链路断言通过；0 崩溃
-- 构建方式：ForgeGradle 2.1（`build.gradle`），或离线流水线（`build-local.ps1`），两者产出等价
+- 构建方式：ForgeGradle 2.1，或当时的离线工具链，两者产出等价
 
 ## 本版修复
 

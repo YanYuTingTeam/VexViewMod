@@ -1,5 +1,6 @@
 package lk.vexview.flowview;
 
+import lk.vexview.shared.FlowLane;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
@@ -13,44 +14,32 @@ public class VexFlowView {
    public int f5;
    int f6;
    int f7 = 0;
+   FlowLane lane;
 
    public void m1(Pre var1) {
-      FontRenderer var4;
-      int var5;
-      int var6;
-      VexFlowView var10000;
-      label28: {
-         var4 = Minecraft.getMinecraft().fontRendererObj;
-         var5 = var1.resolution.getScaledWidth();
-         var6 = var1.resolution.getScaledHeight();
-         if (this.m2()) {
-            if (this.f6 <= var5 + var4.getStringWidth(this.f1)) {
-               if (this.f7 < 40) {
-                  this.f7 += 4;
-               }
-
-               var10000 = this;
-               this.f6++;
-               break label28;
-            }
-
-            if (this.f7 > 0) {
-               var10000 = this;
-               this.f7 -= 4;
-               break label28;
-            }
-
+      FontRenderer var4 = Minecraft.getMinecraft().fontRendererObj;
+      int var5 = var1.resolution.getScaledWidth();
+      int var6 = var1.resolution.getScaledHeight();
+      if (this.m2()) {
+         boolean moving = lane == null ? this.f6 <= var5 + var4.getStringWidth(this.f1)
+               : lane.move(var5, var4::getStringWidth);
+         if (moving) {
+            if (this.f7 < 40) this.f7 += 4;
+            if (lane == null) this.f6++;
+         } else if (this.f7 > 0) {
+            this.f7 -= 4;
+         } else {
             this.f4 = true;
          }
-
-         var10000 = this;
       }
 
-      if (var10000.f2) {
-         Gui.drawRect(0, (int)(var6 * (this.f5 * 0.01)), var5, (int)(var6 * (this.f5 * 0.01)) + 14, FlowTools.m1(this.f7));
+      int y = (int)(var6 * (this.f5 * 0.01));
+      if (lane != null) {
+         lane.draw(var5, var6, y, FlowTools.m1(this.f7), Gui::drawRect, var4::drawString);
+         return;
       }
-
-      var4.drawString(this.f1, var5 - this.f6, (int)(var6 * (this.f5 * 0.01)) + 2, 16777215);
+      if (this.f2) Gui.drawRect(0, y, var5, y + 14, FlowTools.m1(this.f7));
+      var4.drawString(this.f1, var5 - this.f6, y + 2, 16777215);
    }
 
    public VexFlowView(String var1, int var2, boolean var3) {

@@ -48,7 +48,6 @@ import net.minecraft.network.NetworkManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.FMLCommonHandler;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -59,7 +58,6 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="vexview", name="VexView", version="2.7.3", acceptedMinecraftVersions="[1.8,1.12.2]")
 public class VexView {
     static ThreadPoolExecutor s1;
     public static final String s2 = "vexview";
@@ -72,7 +70,6 @@ public class VexView {
     public static boolean s8;
     public static FMLEventChannel s9;
     public static FMLEventChannel s10;
-    @Mod.Instance(value="vexview")
     public static VexView s11;
     public static FMLEventChannel s12;
     public static final String s13 = "VexView";
@@ -158,7 +155,6 @@ public class VexView {
         }
     }
 
-    @Mod.EventHandler
     public void preload(FMLPreInitializationEvent fMLPreInitializationEvent) {
         lk.vexview.potion.PotionTools.m0();
         // 1.8.9 merges the two event buses: FMLCommonHandler#bus() returns MinecraftForge.EVENT_BUS
@@ -231,7 +227,6 @@ public class VexView {
         }
     }
 
-    @Mod.EventHandler
     public void init(FMLInitializationEvent fMLInitializationEvent) {
         ClientRegistry.registerKeyBinding((KeyBinding)s3);
     }
